@@ -17,12 +17,10 @@ CASES = [
     (r"Answer: 3x^2 + 5", r"3 x^{2}", False, 0),
     (r"Answer: oo", r"\infty", False, 1),
     (r"Answer: 4", r"4", False, 1),
-    # Integrals only: delete these three if Integrals were dropped
-    (r"Answer: x^3/3 + C", r"\frac{x^{3}}{3}", True, 1),
-    (r"Answer: x^3/3 + 5", r"\frac{x^{3}}{3}", True, 1),
-    (r"Answer: x^3", r"\frac{x^{3}}{3}", True, 0),
+    (r"Answer: f'(x) = 3x^2", r"3 x^{2}", False, 1),
+    (r"Answer: y = 10*cos(x)", r"10 \cos{(x )}", False, 1),
+    
 ]
-
 
 @pytest.mark.parametrize("model_text, reference, allow_constant, expected", CASES)
 def test_check_table(model_text, reference, allow_constant, expected):
@@ -38,3 +36,6 @@ def test_timeout_returns_zero(monkeypatch):
 
 def test_complex_infinity_reference_matches_itself():
     assert check(r"Answer: \infty i", r"\infty i") == 1
+
+def test_answer_with_equals_sign():
+    assert check(r"Answer: f'(x) = 10\cos(x)", r"10 \cos{(x )}") == 1

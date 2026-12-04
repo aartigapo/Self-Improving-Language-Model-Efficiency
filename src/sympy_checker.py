@@ -39,7 +39,6 @@ def time_limit(seconds):
         signal.alarm(0)
         signal.signal(signal.SIGALRM, old)
 
-
 def extract_final_answer(model_text: str) -> str | None:
     """Return the text after the LAST 'Answer:' in the model's output, or None
     if there isn't one."""
@@ -48,8 +47,9 @@ def extract_final_answer(model_text: str) -> str | None:
         return None
     rest = model_text[matches[-1].end():].split("\n")[0]
     rest = rest.strip().rstrip(".").strip().strip("$").strip()
+    if "=" in rest:
+        rest = rest.rsplit("=", 1)[1].strip()
     return rest or None
-
 
 def parse_answer(text: str, is_latex: bool | None = None):
     """Turn an answer (LaTeX or plain text) into a SymPy expression, or None if
@@ -66,10 +66,8 @@ def parse_answer(text: str, is_latex: bool | None = None):
     except Exception:
         return None
 
-
 def _has_infinity(expr) -> bool:
     return expr.has(sp.oo, -sp.oo, sp.zoo, sp.nan)
-
 
 def _numbers_match(a, b) -> bool:
     """Compare two expressions at a few odd points. Needs >= 2 valid points, all matching."""
@@ -101,7 +99,6 @@ def _equal(a, b) -> bool:
     if sp.simplify(a - b) == 0:
         return True
     return _numbers_match(a, b)
-
 
 def check(model_text: str, reference: str, allow_constant: bool = False) -> int:
     """1 if the model's final answer is mathematically equal to the reference,
