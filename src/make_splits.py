@@ -19,7 +19,7 @@ import pandas as pd
 from datasets import Dataset, DatasetDict
 from sklearn.model_selection import train_test_split
 
-HF_ORG = "<our-hf-org>"  # Aarti will confirm the exact name
+HF_ORG = "Self-Improving-LM"  # the org's handle; its display name is "Self-Improving-Language-Model-Efficiency"
 SEED = 42
 
 # Orca-Math has far more problems than we need, so training is a 50,000-row sample.
