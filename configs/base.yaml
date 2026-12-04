@@ -4,7 +4,7 @@
 # only --dataset, --strategy and --seed change.
 
 model_id: Qwen/Qwen2.5-1.5B-Instruct
-hf_org: "Self-Improving-Language-Model-Efficiency"            # Hugging Face organization holding the splits
+hf_org: "Self-Improving-LM"            # Hugging Face organization holding the splits
 
 # Training
 max_steps: 200
