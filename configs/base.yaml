@@ -13,6 +13,13 @@ per_device_train_batch_size: 8
 gradient_accumulation_steps: 2    # 16 answers per step = 2 problems x 8 attempts
 num_generations: 8                # attempts per problem
 max_completion_length: 512        # answer-length limit, in tokens
+temperature: 1.0                  # sampling randomness (TRL's default), same for probing
+
+# Probing (filtering and target strategies only): before training, try candidate
+# problems with the base model. This time counts toward the run's GPU-hours.
+probe_attempts: 8                 # attempts per candidate problem
+probe_batch_size: 8               # problems probed at once (8 x 8 = 64 answers)
+max_probe_candidates: 1500        # stop probing after this many problems
 
 # LoRA (small add-on weights, so training fits on one T4)
 lora_r: 16

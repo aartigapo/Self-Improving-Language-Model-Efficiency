@@ -8,8 +8,9 @@ seed change. Run from the repository root (on a Kaggle T4 GPU):
 What gets measured (all logged to W&B, and saved to results/runs/<run_name>.json):
 - eval/accuracy: accuracy on a fixed 200-problem sample of the test set, checked at
   step 0 (before training) and every 50 steps
-- eval/gpu_hours: training time so far, NOT counting the time spent on these checks,
-  so every strategy is measured the same way
+- eval/gpu_hours: GPU time so far, including probing (for the filtering and target
+  strategies) but NOT the time spent on these accuracy checks, so every strategy is
+  measured the same way
 - final/test_accuracy: accuracy on the full test set at the end of training
 """
 
@@ -20,6 +21,8 @@ import os
 import time
 
 import yaml
+
+from src.strategies import PROBING_STRATEGIES, STRATEGIES, problems_needed, select_problems
 
 # Per-dataset settings. The checker module must provide check(model_text, reference).
 DATASETS = {
@@ -32,9 +35,6 @@ DATASETS = {
         "instruction": "Show your steps, then end with 'Answer: <expression>'.",
     },
 }
-
-STRATEGIES = ["random"]  # filtering, target-difficulty and easy-to-hard are added next
-
 
 def load_config(path: str) -> dict:
     """Read the frozen settings from a YAML file."""
@@ -113,6 +113,43 @@ def evaluate(model, tokenizer, rows, dataset: str, check, batch_size: int, max_n
     return correct
 
 
+def probe(model, tokenizer, rows, dataset: str, check, attempts: int, max_new_tokens: int,
+          temperature: float) -> list[int]:
+    """Try each problem in rows `attempts` times, sampling the same way GRPO training does.
+    Returns how many attempts were correct, one number per problem."""
+    import torch
+
+    old_side = tokenizer.padding_side
+    tokenizer.padding_side = "left"
+    model.eval()
+    try:
+        texts = [
+            tokenizer.apply_chat_template(build_prompt(q, dataset), tokenize=False, add_generation_prompt=True)
+            for q in rows["question"]
+        ]
+        inputs = tokenizer(texts, return_tensors="pt", padding=True).to(model.device)
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+            output = model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                do_sample=True,
+                temperature=temperature,
+                top_p=1.0,
+                top_k=0,
+                num_return_sequences=attempts,
+                pad_token_id=tokenizer.pad_token_id,
+            )
+        answers = tokenizer.batch_decode(output[:, inputs["input_ids"].shape[1] :], skip_special_tokens=True)
+    finally:
+        tokenizer.padding_side = old_side
+    # generate() returns the attempts for problem 0 first, then problem 1, and so on
+    refs = list(rows["answer"])
+    return [
+        sum(check(answers[i * attempts + j], refs[i]) for j in range(attempts))
+        for i in range(len(refs))
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", required=True, choices=sorted(DATASETS))
@@ -124,7 +161,7 @@ def main():
 
     import torch
     import wandb
-    from datasets import load_dataset
+    from datasets import Dataset, load_dataset
     from peft import LoraConfig
     from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback
     from trl import GRPOConfig, GRPOTrainer
@@ -144,12 +181,38 @@ def main():
     test = load_dataset(repo, split="test")
     eval_rows = test.shuffle(seed=0).select(range(min(cfg["eval_subset_size"], len(test))))
     eval_ids = set(eval_rows["id"])
-    train = train.map(lambda row: {"prompt": build_prompt(row["question"], args.dataset)})
 
     check = load_checker(args.dataset)
 
     tokenizer = AutoTokenizer.from_pretrained(cfg["model_id"])
-    model = AutoModelForCausalLM.from_pretrained(cfg["model_id"], dtype=torch.float32)
+    model = AutoModelForCausalLM.from_pretrained(cfg["model_id"], dtype=torch.float32).to("cuda")
+
+    # Pick the training problems with the chosen strategy. Probing (filtering and target)
+    # runs the base model before training; its time is added to the run's GPU-hours.
+    n_problems = problems_needed(max_steps, cfg["per_device_train_batch_size"],
+                                 cfg["gradient_accumulation_steps"], cfg["num_generations"])
+
+    def probe_rows(rows):
+        solved = probe(model, tokenizer, rows, args.dataset, check, cfg["probe_attempts"],
+                       cfg["max_completion_length"], cfg["temperature"])
+        print(f"[probe] {len(rows)} problems, solved counts {solved}")
+        return solved, cfg["probe_attempts"]
+
+    probe_began = time.time()
+    selected, selection = select_problems(
+        args.strategy, train.to_pandas(), n_problems, args.seed,
+        probe=probe_rows if args.strategy in PROBING_STRATEGIES else None,
+        probe_batch_size=cfg["probe_batch_size"], max_candidates=cfg["max_probe_candidates"],
+    )
+    probe_seconds = time.time() - probe_began if args.strategy in PROBING_STRATEGIES else 0.0
+    selection.update({"n_needed": n_problems, "n_selected": len(selected),
+                      "probe_gpu_hours": round(probe_seconds / 3600, 4)})
+    selection["levels"] = {int(k): int(v) for k, v in selected["level"].value_counts().sort_index().items()}
+    print(f"[select] {args.strategy}: {selection}")
+    if len(selected) < n_problems:
+        print(f"[select] WARNING: only {len(selected)} of {n_problems} problems kept; they will be reused")
+    train = Dataset.from_pandas(selected, preserve_index=False)
+    train = train.map(lambda row: {"prompt": build_prompt(row["question"], args.dataset)})
 
     class AccuracyTracker(TrainerCallback):
         """Checks accuracy at step 0 and every eval_every steps, and tracks training time
@@ -162,7 +225,8 @@ def main():
             self.history = []
 
         def gpu_hours(self):
-            return (time.time() - self.start - self.eval_seconds) / 3600
+            # training time, minus accuracy checks, plus the probing done before training
+            return (time.time() - self.start - self.eval_seconds + probe_seconds) / 3600
 
         def check_accuracy(self, rows):
             began = time.time()
@@ -203,12 +267,14 @@ def main():
             if wandb.run is not None:
                 wandb.log({**{f"final/test_{k}": v for k, v in final.items()}, "train/global_step": state.global_step})
                 wandb.run.summary["final/gpu_hours"] = round(self.gpu_hours(), 4)
+                for k, v in selection.items():
+                    wandb.run.summary[f"selection/{k}"] = v
 
             os.makedirs("results/runs", exist_ok=True)
             with open(f"results/runs/{name}.json", "w") as f:
                 json.dump({"run_name": name, "dataset": args.dataset, "strategy": args.strategy,
-                           "seed": args.seed, "max_steps": max_steps, "curve": self.history,
-                           "final_test": final, "gpu_hours": round(self.gpu_hours(), 4)}, f, indent=2)
+                           "seed": args.seed, "max_steps": max_steps, "selection": selection,
+                           "curve": self.history, "final_test": final, "gpu_hours": round(self.gpu_hours(), 4)}, f, indent=2)
 
     tracker = AccuracyTracker()
 
@@ -222,6 +288,8 @@ def main():
         gradient_accumulation_steps=cfg["gradient_accumulation_steps"],
         num_generations=cfg["num_generations"],
         max_completion_length=cfg["max_completion_length"],
+        temperature=cfg["temperature"],
+        shuffle_dataset=False,  # use the problems in the order the strategy chose
         logging_steps=1,
         report_to="wandb",
         fp16=True,

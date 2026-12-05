@@ -57,6 +57,8 @@ def test_base_config_has_the_frozen_settings():
     # 16 answers per step must divide evenly into groups of 8
     batch = cfg["per_device_train_batch_size"] * cfg["gradient_accumulation_steps"]
     assert batch % cfg["num_generations"] == 0
+    assert cfg["temperature"] == 1.0
+    assert cfg["probe_attempts"] == 8
 
 
 @pytest.mark.parametrize("dataset", sorted(DATASETS))
