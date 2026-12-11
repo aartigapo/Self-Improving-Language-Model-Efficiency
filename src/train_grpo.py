@@ -238,10 +238,23 @@ def main():
             self.eval_seconds += time.time() - began
             return correct
 
+        def save(self, status, final=None):
+            """Write the results file. Called after every accuracy check ("in_progress") and
+            at the end ("complete"), so a run that stops early keeps everything so far."""
+            os.makedirs("results/runs", exist_ok=True)
+            path = f"results/runs/{name}.json"
+            with open(path, "w") as f:
+                json.dump({"run_name": name, "dataset": args.dataset, "strategy": args.strategy,
+                           "seed": args.seed, "max_steps": max_steps, "status": status,
+                           "selection": selection, "curve": self.history, "final_test": final,
+                           "gpu_hours": round(self.gpu_hours(), 4)}, f, indent=2)
+            return path
+
         def record(self, step, summary):
             point = {"step": step, "gpu_hours": round(self.gpu_hours(), 4), **summary}
             self.history.append(point)
             print(f"[eval] step {step}: accuracy {summary['accuracy']:.3f} at {point['gpu_hours']:.3f} GPU-hours")
+            self.save("in_progress")
             if wandb.run is not None:
                 wandb.log({**{f"eval/{k}": v for k, v in point.items() if k != "step"}, "train/global_step": step})
 
@@ -267,12 +280,7 @@ def main():
             print(f"[final] full test accuracy {final['accuracy']:.3f} on {final['n']} problems")
 
             # Save the results file FIRST, so a W&B problem can never lose a finished run.
-            os.makedirs("results/runs", exist_ok=True)
-            path = f"results/runs/{name}.json"
-            with open(path, "w") as f:
-                json.dump({"run_name": name, "dataset": args.dataset, "strategy": args.strategy,
-                           "seed": args.seed, "max_steps": max_steps, "selection": selection,
-                           "curve": self.history, "final_test": final, "gpu_hours": round(self.gpu_hours(), 4)}, f, indent=2)
+            path = self.save("complete", final)
             print(f"[saved] {path}")
 
             if wandb.run is not None:
