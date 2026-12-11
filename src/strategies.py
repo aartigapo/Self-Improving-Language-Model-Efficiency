@@ -64,18 +64,16 @@ def select_curriculum(df: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
 def keep_filtering(solved: int, attempts: int) -> bool:
     """Filtering rule: keep a problem unless the model solved it every time or never.
 
-    TODO (Andrew): return True when 0 < solved < attempts, else False.
     """
-    raise NotImplementedError("filtering strategy: see tasks_strategies.md (Andrew)")
+    return 0 < solved < attempts
 
 
 def keep_target(solved: int, attempts: int) -> bool:
     """Target-difficulty rule: keep a problem solved 30-70% of the time (both ends included).
 
     With 8 attempts that means 3, 4 or 5 correct (3/8 = 0.375, 5/8 = 0.625).
-    TODO (Esvin): return True when 0.3 <= solved / attempts <= 0.7, else False.
     """
-    raise NotImplementedError("target-difficulty strategy: see tasks_strategies.md (Esvin)")
+    return 0.3 <= solved / attempts <= 0.7
 
 
 KEEP_RULES = {"filtering": keep_filtering, "target": keep_target}

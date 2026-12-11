@@ -207,7 +207,8 @@ def main():
     probe_seconds = time.time() - probe_began if args.strategy in PROBING_STRATEGIES else 0.0
     selection.update({"n_needed": n_problems, "n_selected": len(selected),
                       "probe_gpu_hours": round(probe_seconds / 3600, 4)})
-    selection["levels"] = {int(k): int(v) for k, v in selected["level"].value_counts().sort_index().items()}
+    # string keys: W&B summaries (and JSON) only accept text keys
+    selection["levels"] = {str(k): int(v) for k, v in selected["level"].value_counts().sort_index().items()}
     print(f"[select] {args.strategy}: {selection}")
     if len(selected) < n_problems:
         print(f"[select] WARNING: only {len(selected)} of {n_problems} problems kept; they will be reused")
@@ -264,17 +265,27 @@ def main():
             in_sample_levels = [lvl for lvl, i in zip(test["level"], test["id"]) if i in eval_ids]
             self.record(state.global_step, summarize(in_sample, in_sample_levels))
             print(f"[final] full test accuracy {final['accuracy']:.3f} on {final['n']} problems")
-            if wandb.run is not None:
-                wandb.log({**{f"final/test_{k}": v for k, v in final.items()}, "train/global_step": state.global_step})
-                wandb.run.summary["final/gpu_hours"] = round(self.gpu_hours(), 4)
-                for k, v in selection.items():
-                    wandb.run.summary[f"selection/{k}"] = v
 
+            # Save the results file FIRST, so a W&B problem can never lose a finished run.
             os.makedirs("results/runs", exist_ok=True)
-            with open(f"results/runs/{name}.json", "w") as f:
+            path = f"results/runs/{name}.json"
+            with open(path, "w") as f:
                 json.dump({"run_name": name, "dataset": args.dataset, "strategy": args.strategy,
                            "seed": args.seed, "max_steps": max_steps, "selection": selection,
                            "curve": self.history, "final_test": final, "gpu_hours": round(self.gpu_hours(), 4)}, f, indent=2)
+            print(f"[saved] {path}")
+
+            if wandb.run is not None:
+                try:
+                    wandb.log({**{f"final/test_{k}": v for k, v in final.items()}, "train/global_step": state.global_step})
+                    wandb.run.summary["final/gpu_hours"] = round(self.gpu_hours(), 4)
+                    for k, v in selection.items():
+                        if k != "levels":
+                            wandb.run.summary[f"selection/{k}"] = v
+                    for level, count in selection.get("levels", {}).items():
+                        wandb.run.summary[f"selection/level_{level}"] = count
+                except Exception as error:  # the results file above is the record that matters
+                    print(f"[warning] could not log the final summary to W&B: {error}")
 
     tracker = AccuracyTracker()
 
