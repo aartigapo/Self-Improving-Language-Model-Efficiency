@@ -18,8 +18,8 @@ temperature: 1.0                  # sampling randomness (TRL's default), same fo
 # Probing (filtering and target strategies only): before training, try candidate
 # problems with the base model. This time counts toward the run's GPU-hours.
 probe_attempts: 8                 # attempts per candidate problem
-probe_batch_size: 8               # problems probed at once (8 x 8 = 64 answers)
-max_probe_candidates: 1500        # stop probing after this many problems
+probe_batch_size: 4               # problems probed at once (4 x 8 = 32 answers; 64 ran out of GPU memory)
+max_probe_candidates: 800         # stop probing after this many problems (about 3 GPU-hours on a T4)
 
 # LoRA (small add-on weights, so training fits on one T4)
 lora_r: 16
