@@ -14,10 +14,14 @@ What gets measured (all logged to W&B, and saved to results/runs/<run_name>.json
 - final/test_accuracy: accuracy on the full test set at the end of training
 """
 
+import os
+
+# Lets PyTorch reuse fragmented GPU memory (probing ran out of memory without it). Must be set before torch loads.
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
 import argparse
 import importlib
 import json
-import os
 import time
 
 import yaml
@@ -140,8 +144,10 @@ def probe(model, tokenizer, rows, dataset: str, check, attempts: int, max_new_to
                 pad_token_id=tokenizer.pad_token_id,
             )
         answers = tokenizer.batch_decode(output[:, inputs["input_ids"].shape[1] :], skip_special_tokens=True)
+        del output, inputs
     finally:
         tokenizer.padding_side = old_side
+        torch.cuda.empty_cache()  # free the batch's memory before the next one
     # generate() returns the attempts for problem 0 first, then problem 1, and so on
     refs = list(rows["answer"])
     return [
@@ -195,7 +201,7 @@ def main():
     def probe_rows(rows):
         solved = probe(model, tokenizer, rows, args.dataset, check, cfg["probe_attempts"],
                        cfg["max_completion_length"], cfg["temperature"])
-        print(f"[probe] {len(rows)} problems, solved counts {solved}")
+        print(f"[probe] {len(rows)} problems, solved counts {solved}", flush=True)
         return solved, cfg["probe_attempts"]
 
     probe_began = time.time()
