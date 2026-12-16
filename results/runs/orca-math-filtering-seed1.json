@@ -1,0 +1,70 @@
+{
+  "run_name": "orca-math-filtering-seed1",
+  "dataset": "orca-math",
+  "strategy": "filtering",
+  "seed": 1,
+  "max_steps": 200,
+  "status": "complete",
+  "selection": {
+    "probed": 676,
+    "kept": 400,
+    "attempts_per_problem": 8,
+    "solved_histogram": [
+      258,
+      107,
+      68,
+      48,
+      59,
+      40,
+      39,
+      42,
+      15
+    ],
+    "n_needed": 400,
+    "n_selected": 400,
+    "probe_gpu_hours": 2.2433,
+    "levels": {
+      "1": 174,
+      "2": 143,
+      "3": 83
+    }
+  },
+  "curve": [
+    {
+      "step": 0,
+      "gpu_hours": 2.243,
+      "accuracy": 0.415,
+      "n": 200
+    },
+    {
+      "step": 50,
+      "gpu_hours": 2.884,
+      "accuracy": 0.505,
+      "n": 200
+    },
+    {
+      "step": 100,
+      "gpu_hours": 3.526,
+      "accuracy": 0.53,
+      "n": 200
+    },
+    {
+      "step": 150,
+      "gpu_hours": 4.145,
+      "accuracy": 0.54,
+      "n": 200
+    },
+    {
+      "step": 200,
+      "gpu_hours": 4.764,
+      "accuracy": 0.535,
+      "n": 200
+    }
+  ],
+  "final_test": {
+    "accuracy": 0.547,
+    "n": 1000
+  },
+  "gpu_hours": 4.764,
+  "note": "rebuilt from the Kaggle run log (per-level curve values not in the log)"
+}
