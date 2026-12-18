@@ -1,0 +1,73 @@
+{
+  "run_name": "orca-math-curriculum-seed3",
+  "dataset": "orca-math",
+  "strategy": "curriculum",
+  "seed": 3,
+  "max_steps": 200,
+  "status": "complete",
+  "selection": {
+    "n_needed": 400,
+    "n_selected": 400,
+    "probe_gpu_hours": 0.0,
+    "levels": {
+      "1": 133,
+      "2": 133,
+      "3": 134
+    }
+  },
+  "curve": [
+    {
+      "step": 0,
+      "gpu_hours": 0.0,
+      "accuracy": 0.415,
+      "n": 200,
+      "accuracy_level_1": 0.5833333333333334,
+      "accuracy_level_2": 0.4647887323943662,
+      "accuracy_level_3": 0.21739130434782608
+    },
+    {
+      "step": 50,
+      "gpu_hours": 0.6014,
+      "accuracy": 0.53,
+      "n": 200,
+      "accuracy_level_1": 0.7,
+      "accuracy_level_2": 0.6056338028169014,
+      "accuracy_level_3": 0.30434782608695654
+    },
+    {
+      "step": 100,
+      "gpu_hours": 1.292,
+      "accuracy": 0.59,
+      "n": 200,
+      "accuracy_level_1": 0.75,
+      "accuracy_level_2": 0.6338028169014085,
+      "accuracy_level_3": 0.4057971014492754
+    },
+    {
+      "step": 150,
+      "gpu_hours": 1.984,
+      "accuracy": 0.57,
+      "n": 200,
+      "accuracy_level_1": 0.7333333333333333,
+      "accuracy_level_2": 0.5774647887323944,
+      "accuracy_level_3": 0.42028985507246375
+    },
+    {
+      "step": 200,
+      "gpu_hours": 2.7724,
+      "accuracy": 0.57,
+      "n": 200,
+      "accuracy_level_1": 0.7166666666666667,
+      "accuracy_level_2": 0.5774647887323944,
+      "accuracy_level_3": 0.43478260869565216
+    }
+  ],
+  "final_test": {
+    "accuracy": 0.549,
+    "n": 1000,
+    "accuracy_level_1": 0.6646706586826348,
+    "accuracy_level_2": 0.5945945945945946,
+    "accuracy_level_3": 0.38738738738738737
+  },
+  "gpu_hours": 2.7724
+}
