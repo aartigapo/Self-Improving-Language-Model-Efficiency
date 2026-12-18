@@ -1,0 +1,73 @@
+{
+  "run_name": "calculus-random-seed2",
+  "dataset": "calculus",
+  "strategy": "random",
+  "seed": 2,
+  "max_steps": 200,
+  "status": "complete",
+  "selection": {
+    "n_needed": 400,
+    "n_selected": 400,
+    "probe_gpu_hours": 0.0,
+    "levels": {
+      "1": 144,
+      "2": 129,
+      "3": 127
+    }
+  },
+  "curve": [
+    {
+      "step": 0,
+      "gpu_hours": 0.0,
+      "accuracy": 0.035,
+      "n": 200,
+      "accuracy_level_1": 0.0,
+      "accuracy_level_2": 0.047619047619047616,
+      "accuracy_level_3": 0.057971014492753624
+    },
+    {
+      "step": 50,
+      "gpu_hours": 0.5346,
+      "accuracy": 0.765,
+      "n": 200,
+      "accuracy_level_1": 0.8088235294117647,
+      "accuracy_level_2": 0.7936507936507936,
+      "accuracy_level_3": 0.6956521739130435
+    },
+    {
+      "step": 100,
+      "gpu_hours": 1.0168,
+      "accuracy": 0.815,
+      "n": 200,
+      "accuracy_level_1": 0.9117647058823529,
+      "accuracy_level_2": 0.7936507936507936,
+      "accuracy_level_3": 0.7391304347826086
+    },
+    {
+      "step": 150,
+      "gpu_hours": 1.4896,
+      "accuracy": 0.85,
+      "n": 200,
+      "accuracy_level_1": 0.9264705882352942,
+      "accuracy_level_2": 0.8888888888888888,
+      "accuracy_level_3": 0.7391304347826086
+    },
+    {
+      "step": 200,
+      "gpu_hours": 1.9634,
+      "accuracy": 0.875,
+      "n": 200,
+      "accuracy_level_1": 0.9558823529411765,
+      "accuracy_level_2": 0.8888888888888888,
+      "accuracy_level_3": 0.782608695652174
+    }
+  ],
+  "final_test": {
+    "accuracy": 0.8804347826086957,
+    "n": 276,
+    "accuracy_level_1": 0.9456521739130435,
+    "accuracy_level_2": 0.9021739130434783,
+    "accuracy_level_3": 0.7934782608695652
+  },
+  "gpu_hours": 1.9634
+}

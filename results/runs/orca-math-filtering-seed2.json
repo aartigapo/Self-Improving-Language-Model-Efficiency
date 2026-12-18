@@ -1,0 +1,87 @@
+{
+  "run_name": "orca-math-filtering-seed2",
+  "dataset": "orca-math",
+  "strategy": "filtering",
+  "seed": 2,
+  "max_steps": 200,
+  "status": "complete",
+  "selection": {
+    "probed": 732,
+    "kept": 400,
+    "attempts_per_problem": 8,
+    "solved_histogram": [
+      317,
+      112,
+      76,
+      49,
+      52,
+      45,
+      37,
+      29,
+      15
+    ],
+    "n_needed": 400,
+    "n_selected": 400,
+    "probe_gpu_hours": 2.3992,
+    "levels": {
+      "1": 159,
+      "2": 160,
+      "3": 81
+    }
+  },
+  "curve": [
+    {
+      "step": 0,
+      "gpu_hours": 2.3992,
+      "accuracy": 0.415,
+      "n": 200,
+      "accuracy_level_1": 0.5833333333333334,
+      "accuracy_level_2": 0.4647887323943662,
+      "accuracy_level_3": 0.21739130434782608
+    },
+    {
+      "step": 50,
+      "gpu_hours": 3.0562,
+      "accuracy": 0.495,
+      "n": 200,
+      "accuracy_level_1": 0.6666666666666666,
+      "accuracy_level_2": 0.5915492957746479,
+      "accuracy_level_3": 0.2463768115942029
+    },
+    {
+      "step": 100,
+      "gpu_hours": 3.6671,
+      "accuracy": 0.545,
+      "n": 200,
+      "accuracy_level_1": 0.7333333333333333,
+      "accuracy_level_2": 0.5915492957746479,
+      "accuracy_level_3": 0.3333333333333333
+    },
+    {
+      "step": 150,
+      "gpu_hours": 4.2687,
+      "accuracy": 0.555,
+      "n": 200,
+      "accuracy_level_1": 0.75,
+      "accuracy_level_2": 0.5915492957746479,
+      "accuracy_level_3": 0.34782608695652173
+    },
+    {
+      "step": 200,
+      "gpu_hours": 4.8904,
+      "accuracy": 0.565,
+      "n": 200,
+      "accuracy_level_1": 0.75,
+      "accuracy_level_2": 0.6197183098591549,
+      "accuracy_level_3": 0.34782608695652173
+    }
+  ],
+  "final_test": {
+    "accuracy": 0.561,
+    "n": 1000,
+    "accuracy_level_1": 0.7005988023952096,
+    "accuracy_level_2": 0.6096096096096096,
+    "accuracy_level_3": 0.37237237237237236
+  },
+  "gpu_hours": 4.8904
+}
